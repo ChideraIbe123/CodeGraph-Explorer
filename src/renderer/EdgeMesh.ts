@@ -15,9 +15,10 @@ export class EdgeMesh {
     this.geometry = new THREE.BufferGeometry();
     this.material = new THREE.LineBasicMaterial({
       transparent: true,
-      opacity: 0.34,
+      opacity: 0.88,
       vertexColors: true,
     });
+    this.material.linewidth = 2;
     this.object = new THREE.LineSegments(this.geometry, this.material);
     this.object.frustumCulled = false;
     this.rebuild();
@@ -55,17 +56,29 @@ export class EdgeMesh {
         targetNode.position[2],
       );
 
+      const selectedEdge = selectionState.selectedNodeIds.includes(edge.source) ||
+        selectionState.selectedNodeIds.includes(edge.target);
       const active = selectionState.activePathNodeIds.includes(edge.source) &&
         selectionState.activePathNodeIds.includes(edge.target);
-      const emphasized = selectionState.highlightedNodeIds.includes(edge.source) ||
+      const emphasized = selectionState.highlightedNodeIds.includes(edge.source) &&
         selectionState.highlightedNodeIds.includes(edge.target);
-      const faded = selectionState.faded && !active && !emphasized;
-      const pulse = active ? 0.6 + (Math.sin(timeMs * 0.012 + vertexOffset) + 1) * 0.2 : 0.25;
+      const nearHighlighted = selectionState.highlightedNodeIds.includes(edge.source) ||
+        selectionState.highlightedNodeIds.includes(edge.target);
+      const faded = selectionState.faded && !active && !emphasized && !selectedEdge && !nearHighlighted;
+      const pulse = active || selectedEdge
+        ? 0.52 + (Math.sin(timeMs * 0.012 + vertexOffset) + 1) * 0.16
+        : emphasized
+          ? 0.18
+          : 0.05;
       const edgeColor = active
         ? new THREE.Color('#ffffff')
-        : emphasized
-          ? new THREE.Color('#74b8ff')
-          : new THREE.Color(faded ? '#111823' : '#2d4668');
+        : selectedEdge
+          ? new THREE.Color('#0f172a')
+          : emphasized
+            ? new THREE.Color('#2563eb')
+            : nearHighlighted
+              ? new THREE.Color('#5b8fd9')
+              : new THREE.Color(faded ? '#d8e4f2' : '#7f9cc1');
 
       colors.setXYZ(vertexOffset, edgeColor.r + pulse, edgeColor.g + pulse, edgeColor.b + pulse);
       colors.setXYZ(vertexOffset + 1, edgeColor.r + pulse, edgeColor.g + pulse, edgeColor.b + pulse);

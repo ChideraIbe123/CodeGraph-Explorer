@@ -59,8 +59,8 @@ export class SceneManager {
     this.graphData = options.graphData;
 
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color('#070910');
-    this.scene.fog = new THREE.FogExp2('#05070d', 0.03);
+    this.scene.background = new THREE.Color('#f6f8fc');
+    this.scene.fog = new THREE.FogExp2('#eef3fb', 0.024);
 
     this.camera = new THREE.PerspectiveCamera(
       60,
@@ -216,15 +216,15 @@ export class SceneManager {
   };
 
   private addEnvironment(): void {
-    const ambient = new THREE.AmbientLight('#8aa3ff', 0.75);
-    const keyLight = new THREE.DirectionalLight('#9fd2ff', 1.4);
+    const ambient = new THREE.AmbientLight('#ffffff', 1.1);
+    const keyLight = new THREE.DirectionalLight('#d9e9ff', 1.45);
     keyLight.position.set(10, 12, 8);
-    const fillLight = new THREE.PointLight('#335cff', 30, 100);
+    const fillLight = new THREE.PointLight('#7eb6ff', 24, 120);
     fillLight.position.set(-12, -4, -10);
 
     this.scene.add(ambient, keyLight, fillLight);
 
-    const grid = new THREE.GridHelper(120, 60, '#163861', '#0d1b2e');
+    const grid = new THREE.GridHelper(120, 60, '#cfe0f7', '#e5edf8');
     grid.position.y = -8;
     this.scene.add(grid);
 
@@ -242,10 +242,10 @@ export class SceneManager {
     const stars = new THREE.Points(
       starsGeometry,
       new THREE.PointsMaterial({
-        color: '#5ea5ff',
+        color: '#95bdf3',
         size: 0.35,
         transparent: true,
-        opacity: 0.45,
+        opacity: 0.28,
       }),
     );
     this.scene.add(stars);

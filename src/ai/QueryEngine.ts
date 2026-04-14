@@ -71,7 +71,39 @@ function scoreCandidate(query: string, candidate: string): number {
   return score;
 }
 
+function getExactMatches(graphData: GraphData, query: string): string[] {
+  const normalizedQuery = query.trim().toLowerCase();
+  const tokens = tokenizeQuery(query);
+
+  if (!normalizedQuery) {
+    return [];
+  }
+
+  return graphData.nodes
+    .filter((node) => {
+      const normalizedName = node.name.toLowerCase();
+      const normalizedFile = pathBasename(node.filePath).toLowerCase();
+      const normalizedPath = node.filePath.toLowerCase();
+
+      if (normalizedName === normalizedQuery || normalizedFile === normalizedQuery || normalizedPath === normalizedQuery) {
+        return true;
+      }
+
+      return tokens.some((token) =>
+        normalizedName === token || normalizedFile === token || normalizedPath.endsWith(token),
+      );
+    })
+    .map((node) => node.id)
+    .slice(0, 6);
+}
+
 function getLexicalMatches(graphData: GraphData, query: string): string[] {
+  const exactMatches = getExactMatches(graphData, query);
+
+  if (exactMatches.length > 0) {
+    return exactMatches;
+  }
+
   return [...graphData.nodes]
     .map((node) => ({
       id: node.id,
@@ -111,7 +143,7 @@ function buildFallbackNarration(
     return `I used local symbol matching for this question, so these are the closest parsed nodes I found: ${names.join(', ')}. I highlighted them so you can inspect the likely flow and click into the one you want.`;
   }
 
-  return `I matched your question to the closest parsed symbols I could find: ${names.join(', ')}. I highlighted that neighborhood so you can inspect the likely flow and drill in from there.`;
+  return `I found the closest parsed symbols for your question: ${names.join(', ')}. I highlighted that neighborhood so you can inspect the likely flow and drill in from there.`;
 }
 
 function safeParseNodeIds(response: string): string[] {
@@ -135,6 +167,10 @@ export class QueryEngine {
     const fallbackMatches = getLexicalMatches(graphData, question);
     let nodeIds = fallbackMatches;
     let fallbackUsed = true;
+
+    if (getExactMatches(graphData, question).length > 0) {
+      fallbackUsed = !hasApiKey;
+    }
 
     if (hasApiKey) {
       try {

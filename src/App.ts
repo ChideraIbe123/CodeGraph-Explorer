@@ -29,7 +29,7 @@ export async function createApp(root: HTMLElement): Promise<AppController> {
   const queryEngine = new QueryEngine(codexClient);
   const explainNode = new ExplainNode(codexClient);
 
-  root.className = 'relative min-h-screen w-full overflow-hidden bg-[#070910] text-white';
+  root.className = 'relative min-h-screen w-full overflow-hidden bg-[#eef4fb] text-slate-950';
   root.innerHTML = '';
 
   const appShell = createElement('div', 'relative min-h-screen w-full overflow-hidden');
@@ -42,16 +42,11 @@ export async function createApp(root: HTMLElement): Promise<AppController> {
   );
   const brandBlock = createElement(
     'div',
-    'status-chip pointer-events-auto max-w-[min(100%,24rem)] rounded-[1.5rem] px-4 py-4 lg:px-5',
+    'status-chip pointer-events-auto max-w-[min(100%,24rem)] rounded-[1.5rem] px-4 py-4 text-slate-900 lg:px-5',
   );
   brandBlock.innerHTML = `
     <div class="text-xl font-semibold tracking-tight sm:text-2xl">${APP_TITLE}</div>
-    <div class="mt-2 hidden max-w-xl text-sm leading-6 text-white/60 2xl:block">Understand a repo by clicking symbols, tracing connections, and reading the real code beside a graph-aware summary.</div>
-    <div class="mt-3 flex flex-wrap gap-2 text-[10px] uppercase tracking-[0.24em] text-white/50">
-      <span class="rounded-full border border-white/10 bg-white/5 px-3 py-1.5">Click node = inspect code</span>
-      <span class="rounded-full border border-white/10 bg-white/5 px-3 py-1.5">Shift+click = compare path</span>
-      <span class="rounded-full border border-white/10 bg-white/5 px-3 py-1.5">Cmd+K = search</span>
-    </div>
+    <div class="mt-2 hidden max-w-xl text-sm leading-6 text-slate-700/90 2xl:block">Click a symbol to inspect its code, then use Chat to explain the surrounding graph or Search to jump straight to a function.</div>
   `;
 
   const topBarRight = createElement(
@@ -60,7 +55,7 @@ export async function createApp(root: HTMLElement): Promise<AppController> {
   );
   const repoChip = createElement(
     'div',
-    'status-chip max-w-[min(52vw,22rem)] truncate rounded-full px-4 py-3 text-sm font-medium text-white/78',
+    'status-chip max-w-[min(52vw,22rem)] truncate rounded-full px-4 py-3 text-sm font-medium text-slate-900',
     'Repository',
   );
   const loadButton = createElement(
@@ -115,7 +110,7 @@ export async function createApp(root: HTMLElement): Promise<AppController> {
       applySelection({
         selectedNodeIds: seedNode ? [seedNode.id] : [],
         highlightedNodeIds: clusterNodes.map((node) => node.id),
-        activePathNodeIds: [],
+        activePathNodeIds: clusterNodes.map((node) => node.id),
         faded: true,
       });
       legend.update(currentGraphData, activeClusterId);
@@ -175,6 +170,12 @@ export async function createApp(root: HTMLElement): Promise<AppController> {
         activePathNodeIds: [],
         faded: false,
       });
+    },
+    onGenerateSummary: (nodeId) => {
+      void generateNodeSummary(nodeId);
+    },
+    onAskQuestion: (nodeId, question) => {
+      void askAboutNode(nodeId, question);
     },
     onNodeClick: (nodeId) => {
       clearClusterFocus();
@@ -387,6 +388,22 @@ export async function createApp(root: HTMLElement): Promise<AppController> {
     sceneManager.setSelection(selectionState);
   }
 
+  function getConnectedNodeIds(nodeId: string): string[] {
+    const connectedNodeIds = new Set<string>([nodeId]);
+
+    currentGraphData.edges.forEach((edge) => {
+      if (edge.source === nodeId) {
+        connectedNodeIds.add(edge.target);
+      }
+
+      if (edge.target === nodeId) {
+        connectedNodeIds.add(edge.source);
+      }
+    });
+
+    return [...connectedNodeIds];
+  }
+
   async function inspectNode(nodeId: string, focusCamera: boolean): Promise<void> {
     const node = currentGraphData.nodes.find((candidate) => candidate.id === nodeId);
 
@@ -402,15 +419,26 @@ export async function createApp(root: HTMLElement): Promise<AppController> {
 
     applySelection({
       selectedNodeIds: [nodeId],
-      highlightedNodeIds: [nodeId],
-      activePathNodeIds: [nodeId],
+      highlightedNodeIds: getConnectedNodeIds(nodeId),
+      activePathNodeIds: getConnectedNodeIds(nodeId),
       faded: true,
     });
 
     explanationAbortController?.abort();
-    explanationAbortController = new AbortController();
-
     nodePanel.showLoading(currentGraphData, node);
+  }
+
+  async function generateNodeSummary(nodeId: string): Promise<void> {
+    const node = currentGraphData.nodes.find((candidate) => candidate.id === nodeId);
+
+    if (!node) {
+      return;
+    }
+
+    explanationAbortController?.abort();
+    explanationAbortController = new AbortController();
+    nodePanel.setSummaryLoading(nodeId, 'Generating summary');
+
     let streamedExplanation = '';
 
     try {
@@ -423,19 +451,76 @@ export async function createApp(root: HTMLElement): Promise<AppController> {
         },
         explanationAbortController.signal,
       );
-      nodePanel.render(
-        currentGraphData,
-        node,
+      nodePanel.updateSummary(
+        nodeId,
         explanation.explanation,
         explanation.fallbackUsed ? 'Local graph summary' : 'AI summary',
       );
     } catch {
-      nodePanel.render(
-        currentGraphData,
-        node,
-        'The explanation request was interrupted, but the node remains selected so you can inspect its context.',
-        'Interrupted',
+      nodePanel.updateSummary(nodeId, 'The summary request was interrupted.', 'Interrupted');
+    }
+  }
+
+  async function askAboutNode(nodeId: string, question: string): Promise<void> {
+    const node = currentGraphData.nodes.find((candidate) => candidate.id === nodeId);
+
+    if (!node) {
+      return;
+    }
+
+    explanationAbortController?.abort();
+    explanationAbortController = new AbortController();
+    nodePanel.setSummaryLoading(nodeId, 'Answering question');
+
+    const callers = currentGraphData.edges
+      .filter((edge) => edge.target === node.id)
+      .map((edge) => currentGraphData.nodes.find((candidate) => candidate.id === edge.source)?.name)
+      .filter(Boolean)
+      .slice(0, 6)
+      .join(', ');
+    const callees = currentGraphData.edges
+      .filter((edge) => edge.source === node.id)
+      .map((edge) => currentGraphData.nodes.find((candidate) => candidate.id === edge.target)?.name)
+      .filter(Boolean)
+      .slice(0, 6)
+      .join(', ');
+
+    if (!codexClient.hasApiKey()) {
+      nodePanel.updateSummary(
+        nodeId,
+        `No OpenAI API key is set, so I cannot answer custom questions about this symbol yet. You can still use Generate Summary for a local graph summary.\n\nYour question: ${question}`,
+        'Missing API key',
       );
+      return;
+    }
+
+    try {
+      const answer = await codexClient.complete(
+        [
+          {
+            role: 'system',
+            content: 'You answer targeted questions about a single code symbol. Be concise, concrete, and reference the source and graph context provided.',
+          },
+          {
+            role: 'user',
+            content: `Question: ${question}
+
+Node: ${node.name}
+Kind: ${node.kind}
+File: ${node.filePath}
+Lines: ${node.startLine}-${node.endLine}
+Callers: ${callers || 'None'}
+Callees: ${callees || 'None'}
+
+Source:
+${node.sourceSnippet}`,
+          },
+        ],
+        explanationAbortController.signal,
+      );
+      nodePanel.updateSummary(nodeId, answer, 'Answer about selected symbol');
+    } catch {
+      nodePanel.updateSummary(nodeId, 'The question request was interrupted.', 'Interrupted');
     }
   }
 

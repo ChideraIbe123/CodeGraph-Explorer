@@ -96,29 +96,6 @@ export class InputModal {
       </div>
     `;
 
-    const examplesWrap = createElement('div', 'rounded-[2rem] border border-white/10 bg-black/18 p-5');
-    const examplesLabel = createElement(
-      'div',
-      'text-xs uppercase tracking-[0.3em] text-white/48',
-      'Try a Repo',
-    );
-    const examples = createElement('div', 'mt-4 flex flex-wrap gap-3');
-    [
-      'https://github.com/expressjs/express',
-      'https://github.com/pallets/flask',
-      'https://github.com/tokio-rs/tokio',
-    ].forEach((url) => {
-      const pill = createElement(
-        'button',
-        'rounded-full border border-white/10 bg-white/4 px-4 py-2 text-sm text-white/72 transition hover:border-white/20 hover:bg-white/10',
-        url.replace('https://github.com/', 'try: '),
-      ) as HTMLButtonElement;
-      pill.addEventListener('click', () => {
-        this.input.value = url;
-      });
-      examples.append(pill);
-    });
-
     submitButton.addEventListener('click', () => callbacks.onSubmitUrl(this.input.value.trim()));
     demoButton.addEventListener('click', () => callbacks.onDemo());
     this.input.addEventListener('keydown', (event) => {
@@ -146,8 +123,7 @@ export class InputModal {
     });
 
     actions.append(submitButton, demoButton);
-    examplesWrap.append(examplesLabel, examples);
-    primaryColumn.append(this.input, actions, dropZone, examplesWrap);
+    primaryColumn.append(this.input, actions, dropZone);
     contentGrid.append(primaryColumn, quickStart);
     panel.append(eyebrow, title, copy, contentGrid);
     shell.append(panel);

@@ -24,14 +24,14 @@ export class Sidebar {
   public constructor(private readonly callbacks: SidebarCallbacks) {
     this.element = createElement(
       'aside',
-      'absolute inset-x-4 bottom-4 z-20 flex h-[min(42vh,430px)] w-auto flex-col rounded-[2rem] border border-white/10 bg-[rgba(8,10,16,0.82)] text-white shadow-[0_24px_80px_rgba(0,0,0,0.45)] backdrop-blur-2xl md:inset-x-6 md:h-[min(38vh,420px)] lg:bottom-6 lg:left-6 lg:right-auto lg:top-[13.5rem] lg:h-[calc(100%-15rem)] lg:w-[340px]',
+      'absolute inset-x-4 bottom-4 z-20 flex h-[min(42vh,430px)] w-auto flex-col rounded-[2rem] border border-white/10 bg-[rgba(8,10,16,0.82)] text-white shadow-[0_24px_80px_rgba(0,0,0,0.45)] backdrop-blur-2xl md:inset-x-6 md:h-[min(38vh,420px)] lg:bottom-6 lg:left-6 lg:right-auto lg:top-[15.25rem] lg:h-[calc(100%-16.75rem)] lg:w-[348px]',
     );
 
     const header = createElement('div', 'flex items-center justify-between border-b border-white/10 px-5 py-4');
     header.innerHTML = `
       <div>
-        <div class="text-xs uppercase tracking-[0.28em] text-white/40">Explorer</div>
-        <div class="mt-1 text-lg font-semibold tracking-tight">Repository Lens</div>
+        <div class="text-xs uppercase tracking-[0.28em] text-white/40">Code Explorer</div>
+        <div class="mt-1 text-lg font-semibold tracking-tight">Files, symbols, and hotspots</div>
       </div>
     `;
     const settingsButton = createElement(
@@ -107,7 +107,11 @@ export class Sidebar {
   }
 
   public renderExplorer(fileTree: FileTreeNode): void {
-    this.explorerContent.innerHTML = '';
+    this.explorerContent.innerHTML = `
+      <div class="mb-4 rounded-[1.2rem] border border-white/10 bg-white/4 px-4 py-3 text-sm leading-6 text-white/65">
+        Click a file to focus its symbols in the graph. Use <span class="text-white">Stats</span> for hotspots and <span class="text-white">Chat</span> to ask about a function or subsystem.
+      </div>
+    `;
     this.renderFileNode(fileTree, this.explorerContent, 0);
   }
 
