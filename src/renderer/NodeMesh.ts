@@ -21,9 +21,9 @@ export class NodeMesh {
     const geometry = new THREE.SphereGeometry(1, 18, 18);
     const material = new THREE.MeshStandardMaterial({
       color: '#ffffff',
-      emissive: '#101622',
+      emissive: '#0d1528',
       metalness: 0.25,
-      roughness: 0.22,
+      roughness: 0.18,
       transparent: true,
       opacity: 0.98,
     });
@@ -49,7 +49,7 @@ export class NodeMesh {
       const revealProgress = clamp((timeMs - this.revealStartedAt - revealDelay) / 950, 0, 1);
       const pulse = isSelected || isHovered ? 1 + Math.sin(timeMs * 0.01 + index) * 0.08 : 1;
       const emphasis = isSelected ? 1.45 : isHovered ? 1.25 : isHighlighted ? 1.18 : 1;
-      const fadedScale = selectionState.faded && !isHighlighted && !isSelected ? 0.7 : 1;
+      const fadedScale = selectionState.faded && !isHighlighted && !isSelected ? 0.54 : 1;
 
       position.set(node.position[0], node.position[1], node.position[2]);
       scale.setScalar(node.size * revealProgress * pulse * emphasis * fadedScale);
@@ -60,15 +60,19 @@ export class NodeMesh {
       color.setRGB(red, green, blue);
 
       if (isSelected) {
-        color.lerp(new THREE.Color('#ffffff'), 0.55);
+        color.multiplyScalar(0.88);
+        color.lerp(new THREE.Color('#ffffff'), 0.42);
       } else if (isHovered) {
-        color.lerp(new THREE.Color('#d7f1ff'), 0.35);
+        color.multiplyScalar(0.92);
+        color.lerp(new THREE.Color('#d7f1ff'), 0.28);
       } else if (selectionState.faded && !isHighlighted) {
-        color.multiplyScalar(0.14);
+        color.multiplyScalar(0.08);
       } else if (isHighlighted) {
+        color.multiplyScalar(0.94);
         color.lerp(new THREE.Color('#ffffff'), 0.22);
       } else {
-        color.lerp(new THREE.Color('#ffffff'), 0.12);
+        color.multiplyScalar(0.9);
+        color.offsetHSL(0, 0.05, -0.03);
       }
 
       this.mesh.setColorAt(index, color);

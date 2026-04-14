@@ -10,6 +10,8 @@ export interface SelectionManagerCallbacks {
 }
 
 export class SelectionManager {
+  private static readonly DRAG_THRESHOLD_PX = 8;
+
   private readonly callbacks: SelectionManagerCallbacks;
 
   private readonly camera: THREE.PerspectiveCamera;
@@ -21,6 +23,10 @@ export class SelectionManager {
   private readonly raycaster = new THREE.Raycaster();
 
   private readonly pointer = new THREE.Vector2();
+
+  private pointerDownPosition: { x: number; y: number } | null = null;
+
+  private pointerMoved = false;
 
   private readonly unsubscribe: Array<() => void> = [];
 
@@ -36,11 +42,39 @@ export class SelectionManager {
     this.callbacks = callbacks;
 
     const onPointerMove = throttle((event: PointerEvent) => {
+      if (this.pointerDownPosition) {
+        const deltaX = event.clientX - this.pointerDownPosition.x;
+        const deltaY = event.clientY - this.pointerDownPosition.y;
+
+        if (Math.hypot(deltaX, deltaY) > SelectionManager.DRAG_THRESHOLD_PX) {
+          this.pointerMoved = true;
+        }
+      }
+
       const nodeId = this.pickNodeId(event);
       this.callbacks.onHover(nodeId);
     }, 16);
 
+    const onPointerDown = (event: PointerEvent): void => {
+      this.pointerDownPosition = {
+        x: event.clientX,
+        y: event.clientY,
+      };
+      this.pointerMoved = false;
+    };
+
+    const onPointerUp = (): void => {
+      window.setTimeout(() => {
+        this.pointerDownPosition = null;
+        this.pointerMoved = false;
+      }, 0);
+    };
+
     const onClick = (event: MouseEvent): void => {
+      if (this.pointerMoved) {
+        return;
+      }
+
       const nodeId = this.pickNodeId(event);
 
       if (nodeId) {
@@ -59,11 +93,22 @@ export class SelectionManager {
       }
     };
 
+    const onPointerCancel = (): void => {
+      this.pointerDownPosition = null;
+      this.pointerMoved = false;
+    };
+
+    this.canvas.addEventListener('pointerdown', onPointerDown);
     this.canvas.addEventListener('pointermove', onPointerMove);
+    this.canvas.addEventListener('pointerup', onPointerUp);
+    this.canvas.addEventListener('pointercancel', onPointerCancel);
     this.canvas.addEventListener('click', onClick);
     this.canvas.addEventListener('dblclick', onDoubleClick);
 
+    this.unsubscribe.push(() => this.canvas.removeEventListener('pointerdown', onPointerDown));
     this.unsubscribe.push(() => this.canvas.removeEventListener('pointermove', onPointerMove));
+    this.unsubscribe.push(() => this.canvas.removeEventListener('pointerup', onPointerUp));
+    this.unsubscribe.push(() => this.canvas.removeEventListener('pointercancel', onPointerCancel));
     this.unsubscribe.push(() => this.canvas.removeEventListener('click', onClick));
     this.unsubscribe.push(() => this.canvas.removeEventListener('dblclick', onDoubleClick));
   }

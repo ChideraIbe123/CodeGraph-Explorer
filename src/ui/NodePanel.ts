@@ -28,7 +28,7 @@ export class NodePanel {
   public constructor(private readonly callbacks: NodePanelCallbacks) {
     this.element = createElement(
       'aside',
-      'hidden absolute inset-x-4 bottom-4 top-[4.5rem] z-40 w-auto rounded-[2rem] border border-slate-200/80 bg-[rgba(250,252,255,0.9)] text-slate-900 shadow-[0_30px_100px_rgba(148,163,184,0.24)] backdrop-blur-2xl md:inset-x-6 md:top-[5.5rem] lg:inset-x-auto lg:bottom-6 lg:right-6 lg:top-[11.5rem] lg:w-[min(620px,calc(100vw-25rem))]',
+      'hidden absolute inset-x-4 bottom-4 top-[4.5rem] z-40 w-auto overflow-hidden rounded-[2rem] border border-slate-200/80 bg-[rgba(250,252,255,0.9)] text-slate-900 shadow-[0_30px_100px_rgba(148,163,184,0.24)] backdrop-blur-2xl md:inset-x-6 md:top-[5.5rem] lg:inset-x-auto lg:bottom-6 lg:right-6 lg:top-[11.5rem] lg:w-[min(620px,calc(100vw-25rem))] lg:max-w-[620px] flex flex-col',
     );
     const header = createElement('div', 'flex items-start justify-between gap-4 border-b border-slate-200/80 px-5 py-5 md:px-6');
     const titleWrap = createElement('div');
@@ -42,7 +42,7 @@ export class NodePanel {
     closeButton.addEventListener('click', () => this.callbacks.onClose());
     titleWrap.append(eyebrow, this.title);
     header.append(titleWrap, closeButton);
-    this.body = createElement('div', 'h-[calc(100%-82px)] overflow-y-auto px-5 py-5 md:px-6 md:py-6');
+    this.body = createElement('div', 'min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-5 py-5 md:px-6 md:py-6');
     this.element.append(header, this.body);
   }
 
@@ -127,7 +127,7 @@ export class NodePanel {
       <div class="mt-6 rounded-[1.6rem] border border-slate-200 bg-white/78 p-4 shadow-sm">
         <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div class="text-xs uppercase tracking-[0.28em] text-slate-500">Summary</div>
-          <div id="node-panel-summary-meta" class="text-[11px] text-slate-500">${sanitizeHtml(summaryMeta)}</div>
+          <div id="node-panel-summary-meta" class="max-w-full break-words text-[11px] text-slate-500 sm:text-right">${sanitizeHtml(summaryMeta)}</div>
         </div>
         <div id="node-panel-summary-actions" class="mt-4 flex flex-col gap-3">
           <div class="flex flex-col gap-3 sm:flex-row">
@@ -140,7 +140,7 @@ export class NodePanel {
             <button id="node-panel-ask-question" class="mt-3 h-11 w-full rounded-full border border-slate-200 bg-white px-4 text-sm font-medium text-slate-800 transition hover:bg-slate-50">Ask About This Node</button>
           </div>
         </div>
-        <div id="node-panel-summary" class="mt-4 text-sm leading-7 text-slate-700">${sanitizeHtml(explanation).replaceAll('\n', '<br>')}</div>
+        <div id="node-panel-summary" class="mt-4 max-w-full break-words text-sm leading-7 text-slate-700">${sanitizeHtml(explanation).replaceAll('\n', '<br>')}</div>
       </div>
       <div class="mt-6">
         <div class="text-xs uppercase tracking-[0.28em] text-slate-500">Connected Callers</div>
